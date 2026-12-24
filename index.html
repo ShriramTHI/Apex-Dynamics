@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApexDyn — Real-Time Vehicle Dynamics Lab</title>
+  <style>
+    :root {
+      --bg: #070a0f;
+      --panel: #0d121b;
+      --panel-2: #111824;
+      --line: #1b2433;
+      --line-soft: rgba(27, 36, 51, 0.7);
+      --text: #e5ecf5;
+      --muted: #8a9ab2;
+      --dim: #5d6c82;
+      --cyan: #22d3ee;
+      --green: #10b981;
+      --red: #f43f5e;
+      --amber: #f59e0b;
+      --coral: #fb7185;
+      --violet: #a78bfa;
+      --emerald: #34d399;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ================= TOP HEADER (44px) ================= */
+    .topbar {
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 12px;
+      background: #0a0f18;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .brand-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, rgba(34,211,238,0.18), rgba(16,185,129,0.18));
+      border: 1px solid rgba(34,211,238,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px rgba(34,211,238,0.16);
+    }
+    .brand-name {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #fff;
+    }
+    .brand-name span { color: var(--cyan); }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--emerald);
+      background: rgba(16,185,129,0.12);
+      border: 1px solid rgba(16,185,129,0.35);
+    }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 6px var(--emerald);
+    }
+
+    /* Center Balance Meter */
+    .balance-wrap {
+      flex: 1;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .balance-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+    }
+    .balance-badge {
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      border: 1px solid rgba(16,185,129,0.45);
+      background: rgba(16,185,129,0.15);
+      color: var(--emerald);
+      transition: all 0.12s ease;
+    }
+    .balance-num {
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 68px;
+    }
+    .balance-track-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .balance-lbl {
+      font-family: var(--mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--dim);
+      width: 24px;
+    }
+    .balance-lbl.us { text-align: right; color: rgba(245,158,11,0.85); }
+    .balance-lbl.os { text-align: left; color: rgba(251,113,133,0.85); }
+    .balance-track {
+      position: relative;
+      flex: 1;
+      height: 7px;
+      border-radius: 999px;
+      background: #0a0f18;
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .balance-grad {
+      position: absolute;
+      inset: 0;
+      opacity: 0.35;
+      background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 25%, #10b981 50%, #fb7185 75%, #f43f5e 100%);
+    }
+    .balance-center {
+      position: absolute;
+      top: 0; bottom: 0; left: 45%; right: 45%;
+      background: rgba(16,185,129,0.18);
+      border-left: 1px solid rgba(16,185,129,0.45);
+      border-right: 1px solid rgba(16,185,129,0.45);
+    }
+    .balance-marker {
+      position: absolute;
+      top: -1px; bottom: -1px;
+      width: 4px;
+      margin-left: -2px;
+      border-radius: 999px;
+      background: #fff;
+      box-shadow: 0 0 8px #fff, 0 0 12px var(--cyan);
+      left: 50%;
+    }
+
+    /* Right header controls */
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .top-select, .top-btn {
+      height: 26px;
+      border-radius: 5px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 0 8px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.12s, color 0.12s;
+    }
+    .top-select:hover, .top-btn:hover { border-color: rgba(34,211,238,0.5); }
+    .top-btn.danger:hover { border-color: rgba(244,63,94,0.6); color: #fda4af; }
+    .fps-pill {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      padding: 0 6px;
+      min-width: 52px;
+      text-align: right;
+    }
+
+    /* ================= MAIN 50 / 50 WORKSPACE ================= */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 6px;
+      overflow: hidden;
+    }
+
+    /* LEFT 50%: 3 PORTRAIT DISPLAY VIEWPORTS */
+    .display-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    /* RIGHT 50%: 4 PORTRAIT CONTROL COLUMNS */
+    .control-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .panel-hd {
+      height: 28px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 0 7px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--line);
+    }
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #dbe6f5;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .badge-letter {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+    /* Viewport canvas wrapper with subtle telemetry grid */
+    .vp-body {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background-color: #090e16;
+      background-image:
+        linear-gradient(to right, rgba(27,36,51,0.42) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(27,36,51,0.42) 1px, transparent 1px),
+        linear-gradient(to right, rgba(34,211,238,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(34,211,238,0.05) 1px, transparent 1px);
+      background-size: 16px 16px, 16px 16px, 64px 64px, 64px 64px;
+    }
+    .vp-body canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Bottom telemetry strip inside each viewport */
+    .vp-foot {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2px 6px;
+      padding: 5px 7px;
+      background: #0a0f18;
+      border-top: 1px solid var(--line);
+      font-family: var(--mono);
+    }
+    .tele-item {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 3px;
+      font-size: 9px;
+      min-width: 0;
+    }
+    .tele-k { color: var(--dim); white-space: nowrap; }
+    .tele-v {
+      color: var(--text);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Side view embedded 4-wheel force matrix */
+    .matrix-box {
+      flex-shrink: 0;
+      padding: 5px 6px 4px;
+      background: #0a0f18;
+      border-bottom: 1px solid var(--line);
+    }
+    .matrix-title {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 8px;
+      color: var(--dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .m-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 3px 2px;
+      border-radius: 4px;
+      background: rgba(17,24,36,0.7);
+      border: 1px solid rgba(27,36,51,0.8);
+      font-family: var(--mono);
+    }
+    .m-lbl { font-size: 8.5px; font-weight: 700; color: #cbd5e1; }
+    .m-bars {
+      width: 100%;
+      height: 36px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 2px;
+    }
+    .m-bar-wrap {
+      width: 5px;
+      height: 100%;
+      background: #070a0f;
+      border-radius: 2px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+    }
+    .m-bar { width: 100%; border-radius: 2px; transition: height 0.06s linear; }
+    .m-pct { font-size: 8px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--emerald); }
+
+    /* Axle pill toggle in Front View */
+    .axle-toggle {
+      display: flex;
+      background: #070a0f;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 1px;
+      gap: 1px;
+    }
+    .axle-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .axle-btn.active {
+      background: rgba(167,139,250,0.22);
+      color: #ddd6fe;
+      border: 1px solid rgba(167,139,250,0.45);
+    }
+
+    /* ================= CONTROL COLUMNS (A, B, C, D) ================= */
+    .ctrl-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(4px, 0.7vh, 8px);
+      padding: 6px 7px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #1f2b3d transparent;
+    }
+    .ctrl-body::-webkit-scrollbar { width: 3px; }
+    .ctrl-body::-webkit-scrollbar-thumb { background: #1f2b3d; border-radius: 99px; }
+
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(4px, 0.65vh, 7px);
+    }
+
+    .sl-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sl-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      font-size: 9.5px;
+      line-height: 1.1;
+    }
+    .sl-lbl {
+      color: #b7c4d6;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sl-right {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .sl-val {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent, var(--cyan));
+      white-space: nowrap;
+    }
+    .zero-btn {
+      border: 1px solid var(--line);
+      background: #0a0f18;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 7.5px;
+      padding: 0 3px;
+      border-radius: 3px;
+      cursor: pointer;
+      line-height: 13px;
+    }
+    .zero-btn:hover { color: #fff; border-color: var(--accent, var(--cyan)); }
+
+    input[type="range"].sl {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: #1b2433;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].sl::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent, var(--cyan));
+      border: 1.5px solid #070a0f;
+      box-shadow: 0 0 6px var(--accent, var(--cyan));
+      cursor: pointer;
+    }
+    input[type="range"].sl::-moz-range-thumb {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent, var(--cyan));
+      border: 1.5px solid #070a0f;
+      cursor: pointer;
+    }
+
+    .sub-lbl {
+      font-family: var(--mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-bottom: 2px;
+    }
+
+    .seg-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      background: #070a0f;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 2px;
+    }
+    .seg-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2px;
+      background: #070a0f;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 2px;
+    }
+    .seg-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      padding: 3px 2px;
+      border-radius: 3px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s ease;
+    }
+    .seg-btn:hover { color: #fff; }
+    .seg-btn.active {
+      color: #fff;
+      background: rgba(34,211,238,0.18);
+      border-color: rgba(34,211,238,0.5);
+    }
+
+    /* Section A Torque Allocation */
+    .tq-box {
+      padding: 5px 6px;
+      border-radius: 5px;
+      background: #090e16;
+      border: 1px solid var(--line);
+    }
+    .tq-row {
+      display: grid;
+      grid-template-columns: 18px 1fr 26px;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--mono);
+      font-size: 8px;
+      margin-top: 2px;
+    }
+    .tq-track {
+      height: 4px;
+      border-radius: 99px;
+      background: #141c29;
+      overflow: hidden;
+    }
+    .tq-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: var(--cyan);
+      transition: width 0.06s linear;
+    }
+
+    /* Section B Alignment Schematic */
+    .align-box {
+      flex: 1;
+      min-height: 92px;
+      position: relative;
+      border-radius: 5px;
+      background: #090e16;
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .align-box canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .chip-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .eff-chip {
+      font-family: var(--mono);
+      font-size: 8.5px;
+      padding: 3px 5px;
+      border-radius: 4px;
+      background: rgba(245,158,11,0.08);
+      border: 1px solid rgba(245,158,11,0.28);
+      color: #fde68a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Section D Tires & Toggles */
+    .tire-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2px;
+      background: #070a0f;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 2px;
+    }
+    .tire-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      padding: 3px 2px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .tire-btn:nth-child(5) { grid-column: span 2; }
+    .tire-btn:hover { color: #fff; }
+    .tire-btn.active {
+      background: rgba(52,211,153,0.18);
+      border-color: rgba(52,211,153,0.5);
+      color: #a7f3d0;
+    }
+
+    .tire-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 8px;
+      color: var(--muted);
+      padding: 2px 3px 0;
+    }
+    .spark-box {
+      position: relative;
+      height: 76px;
+      border-radius: 5px;
+      background: #090e16;
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .spark-box canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .ov-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 3px;
+    }
+    .ov-btn {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+      background: #090e16;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ov-btn.on {
+      border-color: rgba(52,211,153,0.45);
+      background: rgba(52,211,153,0.10);
+      color: #d1fae5;
+    }
+    .ov-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--dim);
+      flex-shrink: 0;
+    }
+    .ov-btn.on .ov-dot { background: var(--emerald); box-shadow: 0 0 5px var(--emerald); }
+
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px 4px;
+      padding: 4px 5px;
+      border-radius: 5px;
+      background: #090e16;
+      border: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 7.5px;
+      color: var(--muted);
+    }
+    .leg-item { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+    .leg-sw { width: 6px; height: 6px; border-radius: 2px; flex-shrink: 0; }
+
+    .hint {
+      font-family: var(--mono);
+      font-size: 7.5px;
+      color: var(--dim);
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .sep {
+      height: 1px;
+      background: var(--line-soft);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ================ TOP TELEMETRY HEADER (44px) ================ -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 17l5-10h6l5 10"/><path d="M7.5 13h9"/><circle cx="12" cy="7" r="1.6" fill="#22d3ee"/>
+          </svg>
+        </div>
+        <span class="brand-name">Apex<span>Dyn</span></span>
+        <span class="live-pill"><span id="liveDot" class="live-dot"></span><span id="liveText">60FPS REAL-TIME</span></span>
+      </div>
+
+      <div class="balance-wrap">
+        <div class="balance-head">
+          <span id="balanceBadge" class="balance-badge">NEUTRAL</span>
+          <span id="balanceNum" class="balance-num">Δα: +0.0°</span>
+        </div>
+        <div class="balance-track-row">
+          <span class="balance-lbl us">US</span>
+          <div class="balance-track">
+            <div class="balance-grad"></div>
+            <div class="balance-center"></div>
+            <div id="balanceMarker" class="balance-marker"></div>
+          </div>
+          <span class="balance-lbl os">OS</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <select id="presetSelect" class="top-select" title="Load setup preset">
+          <option value="neutral">Neutral Balanced</option>
+          <option value="track">Track Grip</option>
+          <option value="drift">Drift / Oversteer</option>
+          <option value="understeer">Safe Understeer</option>
+          <option value="fwd">FWD Hot Hatch</option>
+          <option value="awd">Rear-Bias AWD</option>
+        </select>
+        <button id="pauseBtn" class="top-btn" title="Space to pause/resume">Pause</button>
+        <button id="resetBtn" class="top-btn danger" title="R to reset to Neutral Balanced">Reset</button>
+        <span id="fpsCounter" class="fps-pill">60 fps</span>
+      </div>
+    </header>
+
+    <!-- ================ MAIN 50 / 50 LANDSCAPE WORKSPACE ================ -->
+    <main class="workspace">
+      <!-- LEFT 50%: 3 PORTRAIT DISPLAY VIEWPORTS -->
+      <section class="display-grid">
+        <!-- 1. TOP VIEW (Plan View) -->
+        <div class="panel">
+          <div class="panel-hd">
+            <div class="panel-title"><span class="dot" style="background:var(--cyan)"></span>TOP VIEW</div>
+            <span style="font-family:var(--mono);font-size:8px;color:var(--dim)">PLAN</span>
+          </div>
+          <div class="vp-body">
+            <canvas id="canvasTop"></canvas>
+          </div>
+          <div class="vp-foot">
+            <div class="tele-item"><span class="tele-k">Lat G</span><span id="tv_latG" class="tele-v" style="color:var(--cyan)">0.00g</span></div>
+            <div class="tele-item"><span class="tele-k">Long G</span><span id="tv_longG" class="tele-v" style="color:var(--emerald)">0.00g</span></div>
+            <div class="tele-item"><span class="tele-k">Yaw</span><span id="tv_yaw" class="tele-v">0.0°/s</span></div>
+            <div class="tele-item"><span class="tele-k">Max α</span><span id="tv_maxSlip" class="tele-v" style="color:var(--amber)">0.0°</span></div>
+          </div>
+        </div>
+
+        <!-- 2. FRONT VIEW (Roll Plane) -->
+        <div class="panel">
+          <div class="panel-hd">
+            <div class="panel-title"><span class="dot" style="background:var(--violet)"></span>FRONT VIEW</div>
+            <div class="axle-toggle">
+              <button type="button" class="axle-btn active" data-axle="front">F</button>
+              <button type="button" class="axle-btn" data-axle="rear">R</button>
+            </div>
+          </div>
+          <div class="vp-body">
+            <canvas id="canvasFront"></canvas>
+          </div>
+          <div class="vp-foot">
+            <div class="tele-item"><span class="tele-k">Roll</span><span id="fv_roll" class="tele-v" style="color:var(--cyan)">0.00°</span></div>
+            <div class="tele-item"><span class="tele-k">ΔFz</span><span id="fv_dfz" class="tele-v" style="color:var(--violet)">0%</span></div>
+            <div class="tele-item"><span class="tele-k">Cam L/R</span><span id="fv_cam" class="tele-v">-1.8/-1.8</span></div>
+            <div class="tele-item"><span class="tele-k">RC H</span><span id="fv_rc" class="tele-v">50mm</span></div>
+          </div>
+        </div>
+
+        <!-- 3. SIDE VIEW (Pitch Plane) -->
+        <div class="panel">
+          <div class="panel-hd">
+            <div class="panel-title"><span class="dot" style="background:var(--amber)"></span>SIDE VIEW</div>
+            <span id="sv_driveTag" style="font-family:var(--mono);font-size:8px;color:var(--cyan);font-weight:700">RWD</span>
+          </div>
+          <!-- Top embedded 4-Wheel Force Matrix Bars -->
+          <div class="matrix-box">
+            <div class="matrix-title">
+              <span>4-Wheel Force Matrix</span>
+              <span><span style="color:var(--violet)">Fz</span> <span style="color:var(--emerald)">Fx</span> <span style="color:var(--cyan)">Fy</span></span>
+            </div>
+            <div class="matrix-grid">
+              <div class="m-col">
+                <span class="m-lbl">FL</span>
+                <div class="m-bars">
+                  <div class="m-bar-wrap"><div id="mb_FL_fz" class="m-bar" style="background:var(--violet);height:40%"></div></div>
+                  <div class="m-bar-wrap"><div id="mb_FL_fx" class="m-bar" style="background:var(--emerald);height:10%"></div></div>
+                  <div class="m-bar-wrap"><div id="mb_FL_fy" class="m-bar" style="background:var(--cyan);height:15%"></div></div>
+                </div>
+                <span id="mp_FL" class="m-pct">0%</span>
+              </div>
+              <div class="m-col">
+                <span class="m-lbl">FR</span>
+                <div class="m-bars">
+                  <div class="m-bar-wrap"><div id="mb_FR_fz" class="m-bar" style="background:var(--violet);height:40%"></div></div>
+                  <div class="m-bar-wrap"><div id="mb_FR_fx" class="m-bar" style="background:var(--emerald);height:10%"></div></div>
+                  <div class="m-bar-wrap"><div id="mb_FR_fy" class="m-bar" style="background:var(--cyan);height:15%"></div></div>
+                </div>
+                <span id="mp_FR" class="m-pct">0%</span>
+              </div>
+              <div class="m-col">
+                <span class="m-lbl">RL</span>
+                <div class="m-bars">
+                  <div class="m-bar-wrap"><div id="mb_RL_fz" class="m-bar" style="background:var(--violet);height:40%"></div></div>
+                  <div class="m-bar-wrap"><div id="mb_RL_fx" class="m-bar" style="background:var(--emerald);height:10%"></div></div>
+                  <div class="m-bar-wrap"><div id="mb_RL_fy" class="m-bar" style="background:var(--cyan);height:15%"></div></div>
+                </div>
+                <span id="mp_RL" class="m-pct">0%</span>
+              </div>
+              <div class="m-col">
+                <span class="m-lbl">RR</span>
+                <div class="m-bars">
+                  <div class="m-bar-wrap"><div id="mb_RR_fz" class="m-bar" style="background:var(--violet);height:40%"></div></div>
+                  <div class="m-bar-wrap"><div id="mb_RR_fx" class="m-bar" style="background:var(--emerald);height:10%"></div></div>
+                  <div class="m-bar-wrap"><div id="mb_RR_fy" class="m-bar" style="background:var(--cyan);height:15%"></div></div>
+                </div>
+                <span id="mp_RR" class="m-pct">0%</span>
+              </div>
+            </div>
+          </div>
+          <div class="vp-body">
+            <canvas id="canvasSide"></canvas>
+          </div>
+          <div class="vp-foot">
+            <div class="tele-item"><span class="tele-k">Pitch</span><span id="sv_pitch" class="tele-v" style="color:var(--amber)">0.00°</span></div>
+            <div class="tele-item"><span class="tele-k">F/R %</span><span id="sv_split" class="tele-v">50/50</span></div>
+            <div class="tele-item"><span class="tele-k">Fz F/R</span><span id="sv_fz" class="tele-v" style="color:var(--violet)">7.0/7.0</span></div>
+            <div class="tele-item"><span class="tele-k">Drive</span><span id="sv_diff" class="tele-v" style="color:var(--cyan)">LSD</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT 50%: 4 PORTRAIT CONTROL COLUMNS (A, B, C, D) -->
+      <section class="control-grid">
+        <!-- SECTION A: DRIVING & DRIVE (Cyan) -->
+        <div class="panel" style="--accent: var(--cyan);">
+          <div class="panel-hd">
+            <div class="panel-title">
+              <span class="badge-letter" style="background:rgba(34,211,238,0.18);color:var(--cyan);border:1px solid rgba(34,211,238,0.45)">A</span>
+              DRIVING &amp; DRIVE
+            </div>
+          </div>
+          <div class="ctrl-body">
+            <div class="ctrl-group">
+              <div class="sl-row">
+                <div class="sl-hd">
+                  <span class="sl-lbl">Accel / Brake</span>
+                  <div class="sl-right"><span id="val_throttle" class="sl-val">+20%</span><button type="button" class="zero-btn" data-zero="throttle">0</button></div>
+                </div>
+                <input id="inp_throttle" class="sl" type="range" min="-100" max="100" step="1" value="20" data-param="throttle" data-default="20" />
+              </div>
+
+              <div class="sl-row">
+                <div class="sl-hd">
+                  <span class="sl-lbl">Steering Angle</span>
+                  <div class="sl-right"><span id="val_steer" class="sl-val">+10.0°</span><button type="button" class="zero-btn" data-zero="steer">0</button></div>
+                </div>
+                <input id="inp_steer" class="sl" type="range" min="-35" max="35" step="0.5" value="10" data-param="steer" data-default="10" />
+              </div>
+
+              <div class="sl-row">
+                <div class="sl-hd">
+                  <span class="sl-lbl">Vehicle Speed</span>
+                  <span id="val_speed" class="sl-val">90 km/h</span>
+                </div>
+                <input id="inp_speed" class="sl" type="range" min="10" max="240" step="1" value="90" data-param="speed" data-default="90" />
+              </div>
+            </div>
+
+            <div class="sep"></div>
+
+            <div class="ctrl-group">
+              <div>
+                <div class="sub-lbl">Drivetrain</div>
+                <div class="seg-3">
+                  <button type="button" class="seg-btn drive-btn" data-drive="FWD">FWD</button>
+                  <button type="button" class="seg-btn drive-btn" data-drive="AWD">AWD</button>
+                  <button type="button" class="seg-btn drive-btn active" data-drive="RWD">RWD</button>
+                </div>
+              </div>
+
+              <div class="sl-row">
+                <div class="sl-hd">
+                  <span class="sl-lbl">Rear Torque Split</span>
+                  <span id="val_awdSplit" class="sl-val">100% R</span>
+                </div>
+                <input id="inp_awdSplit" class="sl" type="range" min="0" max="100" step="1" value="100" data-param="awdSplit" data-default="100" />
+              </div>
+
+              <div>
+                <div class="sub-lbl">Differential Type</div>
+                <div class="seg-2x2">
+                  <button type="button" class="seg-btn diff-btn" data-diff="open">Open</button>
+                  <button type="button" class="seg-btn diff-btn active" data-diff="lsd">LSD</button>
+                  <button type="button" class="seg-btn diff-btn" data-diff="locked">Locked</button>
+                  <button type="button" class="seg-btn diff-btn" data-diff="torquevec">TorqueVec</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sep"></div>
+
+            <div class="tq-box">
+              <div class="sub-lbl" style="margin-bottom:3px;display:flex;justify-content:space-between">
+                <span>Wheel Torque</span><span id="tqModeLbl" style="color:var(--cyan)">DRIVE</span>
+              </div>
+              <div class="tq-row"><span>FL</span><div class="tq-track"><div id="tq_FL" class="tq-fill" style="width:0%"></div></div><span id="tqv_FL">0%</span></div>
+              <div class="tq-row"><span>FR</span><div class="tq-track"><div id="tq_FR" class="tq-fill" style="width:0%"></div></div><span id="tqv_FR">0%</span></div>
+              <div class="tq-row"><span>RL</span><div class="tq-track"><div id="tq_RL" class="tq-fill" style="width:50%"></div></div><span id="tqv_RL">50%</span></div>
+              <div class="tq-row"><span>RR</span><div class="tq-track"><div id="tq_RR" class="tq-fill" style="width:50%"></div></div><span id="tqv_RR">50%</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION B: ALIGNMENT & CAMBER (Amber) -->
+        <div class="panel" style="--accent: var(--amber);">
+          <div class="panel-hd">
+            <div class="panel-title">
+              <span class="badge-letter" style="background:rgba(245,158,11,0.18);color:var(--amber);border:1px solid rgba(245,158,11,0.45)">B</span>
+              ALIGN &amp; CAMBER
+            </div>
+          </div>
+          <div class="ctrl-body">
+            <div class="ctrl-group">
+              <div class="sl-row">
+                <div class="sl-hd"><span class="sl-lbl">Front Toe</span><span id="val_frontToe" class="sl-val">0.00°</span></div>
+                <input id="inp_frontToe" class="sl" type="range" min="-3.0" max="3.0" step="0.05" value="0" data-param="frontToe" data-default="0" />
+              </div>
+              <div class="sl-row">
+                <div class="sl-hd"><span class="sl-lbl">Rear Toe</span><span id="val_rearToe" class="sl-val">+0.15° IN</span></div>
+                <input id="inp_rearToe" class="sl" type="range" min="-3.0" max="3.0" step="0.05" value="0.15" data-param="rearToe" data-default="0.15" />
+              </div>
+              <div class="sl-row">
+                <div class="sl-hd"><span class="sl-lbl">Front Camber</span><span id="val_frontCamber" class="sl-val">-1.8°</span></div>
+                <input id="inp_frontCamber" class="sl" type="range" min="-5.0" max="3.0" step="0.1" value="-1.8" data-param="frontCamber" data-default="-1.8" />
+              </div>
+              <div class="sl-row">
+                <div class="sl-hd"><span class="sl-lbl">Rear Camber</span><span id="val_rearCamber" class="sl-val">-1.4°</span></div>
+                <input id="inp_rearCamber" class="sl" type="range" min="-5.0" max="3.0" step="0.1" value="-1.4" data-param="rearCamber" data-default="-1.4" />
+              </div>
+            </div>
+
+            <div class="align-box">
+              <canvas id="canvasAlign"></canvas>
+            </div>
+
+            <div class="chip-row">
+              <div id="chipTurnIn" class="eff-chip">Turn-in: Balanced</div>
+              <div id="chipRear" class="eff-chip">Rear: Stable</div>
+              <div id="chipCamber" class="eff-chip">Camber: Optimal</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION C: SUSPENSION & CG (Violet) -->
+        <div class="panel" style="--accent: var(--violet);">
+          <div class="panel-hd">
+            <div class="panel-title">
+              <span class="badge-letter" style="background:rgba(167,139,250,0.18);color:var(--violet);border:1px solid rgba(167,139,250,0.45)">C</span>
+              SUSP &amp; CG
+            </div>
+          </div>
+          <div class="ctrl-body">
+            <div class="ctrl-group">
+              <div class="sl-row">
+                <div class="sl-hd"><span class="sl-lbl">IC Height</span><span id="val_icHeight" class="sl-val">0.14m</span></div>
+                <input id="inp_icHeight" class="sl" type="range" min="0.05" max="0.45" step="0.01" value="0.14" data-param="icHeight" data-default="0.14" />
+              </div>
+              <div class="sl-row">
+                <div class="sl-hd"><span class="sl-lbl">IC Lat. Arm</span><span id="val_icArm" class="sl-val">2.10m</span></div>
+                <input id="inp_icArm" class="sl" type="range" min="0.80" max="3.20" step="0.05" value="2.10" data-param="icArm" data-default="2.10" />
+              </div>
+              <div class="sl-row">
+                <div class="sl-hd"><span class="sl-lbl">Front RC H</span><span id="val_frontRCH" class="sl-val">0.05m</span></div>
+                <input id="inp_frontRCH" class="sl" type="range" min="-0.10" max="0.30" step="0.01" value="0.05" data-param="frontRCH" data-default="0.05" />
+              </div>
+              <div class="sl-row">
+                <div class="sl-hd"><span class="sl-lbl">Rear RC H</span><span id="val_rearRCH" class="sl-val">0.08m</span></div>
+                <input id="inp_rearRCH" class="sl" type="range" min="-0.10" max="0.35" step="0.01" value="0.08" data-param="rearRCH" data-default="0.08" />
+              </div>
+            </div>
+            <div class="sep"></div>
+            <div class="ctrl-group">
+              <div class="sl-row">
+                <div class="sl-hd"><span class="sl-lbl">CG Height</span><span id="val_cgHeight" class="sl-val">0.48m</span></div>
+                <input id="inp_cgHeight" class="sl" type="range" min="0.30" max="0.85" step="0.01" value="0.48" data-param="cgHeight" data-default="0.48" />
+              </div>
+              <div class="sl-row">
+                <div class="sl-hd"><span class="sl-lbl">CG Long Bias</span><span id="val_frontWeight" class="sl-val">50% F</span></div>
+                <input id="inp_frontWeight" class="sl" type="range" min="35" max="65" step="1" value="50" data-param="frontWeight" data-default="50" />
+              </div>
+              <div style="font-family:var(--mono);font-size:8px;color:var(--dim);display:flex;justify-content:space-between;margin-top:-2px">
+                <span id="abSplitLbl">a: 1.34m / b: 1.34m</span><span>L=2.68m</span>
+              </div>
+              <div class="sl-row">
+                <div class="sl-hd"><span class="sl-lbl">CG Lat Offset</span><span id="val_cgLat" class="sl-val">0.00m</span></div>
+                <input id="inp_cgLat" class="sl" type="range" min="-0.25" max="0.25" step="0.01" value="0" data-param="cgLat" data-default="0" />
+              </div>
+              <div class="sl-row">
+                <div class="sl-hd"><span class="sl-lbl">ARB Bias (F)</span><span id="val_arbBias" class="sl-val">52% F</span></div>
+                <input id="inp_arbBias" class="sl" type="range" min="30" max="70" step="1" value="52" data-param="arbBias" data-default="52" />
+              </div>
+              <div class="sl-row">
+                <div class="sl-hd"><span class="sl-lbl">Vehicle Mass</span><span id="val_mass" class="sl-val">1420 kg</span></div>
+                <input id="inp_mass" class="sl" type="range" min="850" max="2200" step="10" value="1420" data-param="mass" data-default="1420" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION D: TIRES & DISPLAY (Emerald) -->
+        <div class="panel" style="--accent: var(--emerald);">
+          <div class="panel-hd">
+            <div class="panel-title">
+              <span class="badge-letter" style="background:rgba(52,211,153,0.18);color:var(--emerald);border:1px solid rgba(52,211,153,0.45)">D</span>
+              TIRES &amp; DISPLAY
+            </div>
+          </div>
+          <div class="ctrl-body">
+            <div>
+              <div class="sub-lbl">Tire Compound</div>
+              <div class="tire-grid">
+                <button type="button" class="tire-btn" data-tire="street">Street</button>
+                <button type="button" class="tire-btn active" data-tire="sport">Sport</button>
+                <button type="button" class="tire-btn" data-tire="semislick">Semi-Slick</button>
+                <button type="button" class="tire-btn" data-tire="slick">Slick</button>
+                <button type="button" class="tire-btn" data-tire="wet">Wet / Rain</button>
+              </div>
+              <div class="tire-meta">
+                <span id="tireMuLbl">μ: 1.05</span>
+                <span id="tireOptLbl">α*: 7.2°</span>
+                <span id="tireCamLbl">Cam: Med</span>
+              </div>
+            </div>
+
+            <div class="spark-box">
+              <canvas id="canvasPacejka"></canvas>
+            </div>
+
+            <div>
+              <div class="sub-lbl">Overlays</div>
+              <div class="ov-grid">
+                <button type="button" class="ov-btn on" data-ov="fx"><span class="ov-dot"></span>Fx Long</button>
+                <button type="button" class="ov-btn on" data-ov="fy"><span class="ov-dot"></span>Fy Lat</button>
+                <button type="button" class="ov-btn on" data-ov="fz"><span class="ov-dot"></span>Fz Vert</button>
+                <button type="button" class="ov-btn on" data-ov="slip"><span class="ov-dot"></span>Slip α</button>
+                <button type="button" class="ov-btn on" data-ov="circles"><span class="ov-dot"></span>Friction ○</button>
+                <button type="button" class="ov-btn on" data-ov="geom"><span class="ov-dot"></span>IC / RC</button>
+                <button type="button" class="ov-btn on" data-ov="traj" style="grid-column:span 2;justify-content:center"><span class="ov-dot"></span>Trajectory Arc</button>
+              </div>
+            </div>
+
+            <div class="legend">
+              <div class="leg-item"><span class="leg-sw" style="background:var(--green)"></span>Fx+</div>
+              <div class="leg-item"><span class="leg-sw" style="background:var(--red)"></span>Fx−</div>
+              <div class="leg-item"><span class="leg-sw" style="background:var(--cyan)"></span>Fy</div>
+              <div class="leg-item"><span class="leg-sw" style="background:var(--violet)"></span>Fz</div>
+              <div class="leg-item"><span class="leg-sw" style="background:var(--amber)"></span>US</div>
+              <div class="leg-item"><span class="leg-sw" style="background:var(--coral)"></span>OS</div>
+            </div>
+
+            <div class="hint">Dbl-click slider to reset • Space = Pause • R = Reset</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const CONST = { T: 1.60, L: 2.68, g: 9.81 };
+
+      const TIRES = {
+        street:    { name: "Street",     mu: 0.85, B: 9.0,  C: 1.35, E: -0.20, peakDeg: 8.8,  camSens: 0.010, camTag: "Low",  loadSens: 0.000018, color: "#60a5fa" },
+        sport:     { name: "Sport",      mu: 1.05, B: 11.4, C: 1.42, E: 0.15,  peakDeg: 7.2,  camSens: 0.014, camTag: "Med",  loadSens: 0.000022, color: "#34d399" },
+        semislick: { name: "Semi-Slick", mu: 1.25, B: 14.5, C: 1.50, E: 0.35,  peakDeg: 5.8,  camSens: 0.019, camTag: "High", loadSens: 0.000026, color: "#fbbf24" },
+        slick:     { name: "Slick",      mu: 1.45, B: 18.0, C: 1.58, E: 0.55,  peakDeg: 4.6,  camSens: 0.025, camTag: "V.Hi", loadSens: 0.000030, color: "#fb7185" },
+        wet:       { name: "Wet / Rain", mu: 0.65, B: 7.4,  C: 1.30, E: -0.35, peakDeg: 10.2, camSens: 0.008, camTag: "Low",  loadSens: 0.000014, color: "#38bdf8" }
+      };
+
+      const PRESETS = {
+        neutral: {
+          throttle: 20, steer: 10, speed: 90, drive: "RWD", awdSplit: 100, diff: "lsd",
+          frontToe: 0.0, rearToe: 0.15, frontCamber: -1.8, rearCamber: -1.4,
+          icHeight: 0.14, icArm: 2.10, frontRCH: 0.05, rearRCH: 0.08,
+          cgHeight: 0.48, frontWeight: 50, cgLat: 0.0, arbBias: 52, mass: 1420, tire: "sport"
+        },
+        track: {
+          throttle: 35, steer: 14, speed: 125, drive: "RWD", awdSplit: 100, diff: "lsd",
+          frontToe: -0.15, rearToe: 0.25, frontCamber: -3.0, rearCamber: -2.2,
+          icHeight: 0.16, icArm: 1.75, frontRCH: 0.04, rearRCH: 0.07,
+          cgHeight: 0.41, frontWeight: 48, cgLat: 0.0, arbBias: 54, mass: 1280, tire: "semislick"
+        },
+        drift: {
+          throttle: 88, steer: 18, speed: 95, drive: "RWD", awdSplit: 100, diff: "locked",
+          frontToe: -0.80, rearToe: -0.50, frontCamber: -3.8, rearCamber: -0.4,
+          icHeight: 0.22, icArm: 1.50, frontRCH: 0.02, rearRCH: 0.18,
+          cgHeight: 0.47, frontWeight: 53, cgLat: 0.0, arbBias: 42, mass: 1350, tire: "street"
+        },
+        understeer: {
+          throttle: 45, steer: 16, speed: 110, drive: "FWD", awdSplit: 0, diff: "open",
+          frontToe: 0.40, rearToe: 0.80, frontCamber: -0.4, rearCamber: -2.0,
+          icHeight: 0.12, icArm: 2.60, frontRCH: 0.14, rearRCH: 0.02,
+          cgHeight: 0.56, frontWeight: 61, cgLat: 0.0, arbBias: 64, mass: 1520, tire: "street"
+        },
+        fwd: {
+          throttle: 55, steer: 15, speed: 90, drive: "FWD", awdSplit: 0, diff: "lsd",
+          frontToe: -0.25, rearToe: 0.20, frontCamber: -2.2, rearCamber: -1.5,
+          icHeight: 0.14, icArm: 2.00, frontRCH: 0.04, rearRCH: 0.10,
+          cgHeight: 0.52, frontWeight: 60, cgLat: 0.0, arbBias: 48, mass: 1290, tire: "sport"
+        },
+        awd: {
+          throttle: 65, steer: 14, speed: 115, drive: "AWD", awdSplit: 65, diff: "torquevec",
+          frontToe: -0.15, rearToe: 0.15, frontCamber: -2.1, rearCamber: -1.7,
+          icHeight: 0.17, icArm: 1.95, frontRCH: 0.05, rearRCH: 0.09,
+          cgHeight: 0.49, frontWeight: 52, cgLat: 0.0, arbBias: 50, mass: 1480, tire: "sport"
+        }
+      };
+
+      const state = {
+        ...PRESETS.neutral,
+        axleView: "front",
+        paused: false,
+        ov: { fx: true, fy: true, fz: true, slip: true, circles: true, geom: true, traj: true }
+      };
+
+      const smooth = {
+        ay: 0, ax: 0, yawRate: 0, rollDeg: 0, pitchDeg: 0, balance: 0, slipDelta: 0,
+        steerRad: 0, frontPct: 50, dfzPct: 0,
+        fz: { FL: 3500, FR: 3500, RL: 3500, RR: 3500 },
+        fx: { FL: 0, FR: 0, RL: 0, RR: 0 },
+        fy: { FL: 0, FR: 0, RL: 0, RR: 0 },
+        muMax: { FL: 3500, FR: 3500, RL: 3500, RR: 3500 },
+        util: { FL: 0, FR: 0, RL: 0, RR: 0 },
+        slip: { FL: 0, FR: 0, RL: 0, RR: 0 },
+        cam: { FL: -1.8, FR: -1.8, RL: -1.4, RR: -1.4 },
+        tq: { FL: 0, FR: 0, RL: 50, RR: 50 }
+      };
+
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+      function pacejkaFy(slipRad, tire, camRad) {
+        const camDeg = camRad * 180 / Math.PI;
+        const camMult = clamp(1.0 - tire.camSens * Math.pow(camDeg + 2.0, 2), 0.72, 1.06);
+        const x = tire.B * slipRad;
+        return Math.sin(tire.C * Math.atan(x - tire.E * (x - Math.atan(x)))) * camMult;
+      }
+
+      function applyDiff(axleFx, kL, kR, fxOut, tqOut, totalDemandAbs, muMax, isAccel, steerSign) {
+        if (Math.abs(axleFx) < 1) {
+          fxOut[kL] = 0; fxOut[kR] = 0;
+          tqOut[kL] = 0; tqOut[kR] = 0;
+          return;
+        }
+        const capL = muMax[kL], capR = muMax[kR];
+        const minC = Math.min(capL, capR), maxC = Math.max(capL, capR);
+        const s = Math.sign(axleFx);
+        const mag = Math.abs(axleFx);
+
+        let fL = 0, fR = 0;
+        if (state.diff === "open") {
+          const each = Math.min(mag * 0.5, minC);
+          fL = each; fR = each;
+        } else if (state.diff === "lsd") {
+          const lock = isAccel ? 0.68 : 0.30;
+          const tot = Math.min(mag, capL + capR);
+          const shareL = (capL / (capL + capR + 1e-6)) * lock + 0.5 * (1 - lock);
+          fL = Math.min(tot * shareL, capL);
+          fR = Math.min(tot - fL, capR);
+        } else if (state.diff === "locked") {
+          const tot = Math.min(mag, capL + capR);
+          const shareL = capL / (capL + capR + 1e-6);
+          fL = Math.min(tot * shareL, capL);
+          fR = Math.min(tot * (1 - shareL), capR);
+        } else {
+          // TorqueVec: proactively send more torque to outer wheel
+          const bias = clamp(Math.abs(state.steer) / 35, 0, 1) * 0.28;
+          const shareL = clamp(0.5 + (steerSign > 0 ? bias : -bias), 0.22, 0.78);
+          const tot = Math.min(mag, capL + capR);
+          fL = Math.min(tot * shareL, capL);
+          fR = Math.min(tot * (1 - shareL), capR);
+        }
+        fxOut[kL] = s * fL;
+        fxOut[kR] = s * fR;
+        const denom = Math.max(1, totalDemandAbs);
+        tqOut[kL] = clamp((fL / denom) * 100, 0, 100);
+        tqOut[kR] = clamp((fR / denom) * 100, 0, 100);
+      }
+
+      function computePhysics() {
+        const tire = TIRES[state.tire] || TIRES.sport;
+        const m = state.mass;
+        const v = state.speed / 3.6;
+        const delta = (state.steer * Math.PI) / 180;
+        const wf = state.frontWeight / 100;
+        const wr = 1 - wf;
+        const a = CONST.L * wr;
+        const b = CONST.L * wf;
+        const hCG = state.cgHeight;
+        const zRCF = state.frontRCH;
+        const zRCR = state.rearRCH;
+
+        // Lateral & longitudinal accelerations
+        const R = Math.abs(Math.tan(delta)) > 1e-4 ? CONST.L / Math.tan(delta) : 1e9;
+        const ayKin = (v * v) / R;
+        const ayLim = tire.mu * CONST.g * 1.12;
+        const ay = clamp(Math.tanh(ayKin / (ayLim * 0.85)) * ayLim, -ayLim, ayLim);
+        const yawRateDeg = (Math.abs(v) > 0.5 ? (ay / v) : 0) * 180 / Math.PI;
+
+        const maxAccelG = 0.75 * (tire.mu / 1.05);
+        const maxBrakeG = 1.20 * (tire.mu / 1.05);
+        const ax = state.throttle >= 0
+          ? (state.throttle / 100) * maxAccelG * CONST.g
+          : (state.throttle / 100) * maxBrakeG * CONST.g;
+
+        // Body roll & pitch
+        const rcAvg = zRCF * wf + zRCR * wr;
+        const rollArm = Math.max(0.05, hCG - rcAvg);
+        const arbF = state.arbBias / 100;
+        const kRollTotal = 90000 * (1 + (state.icHeight - 0.14) * 1.2);
+        const rollRad = (m * ay * rollArm) / kRollTotal;
+        const rollDeg = rollRad * 180 / Math.PI;
+        const pitchRad = (m * ax * hCG) / 76000;
+        const pitchDeg = pitchRad * 180 / Math.PI;
+
+        // Static loads including lateral CG offset (+ right)
+        const latFracL = clamp(0.5 - state.cgLat / CONST.T, 0.25, 0.75);
+        const latFracR = 1 - latFracL;
+        const dFzLong = (m * ax * hCG) / CONST.L;
+        const fzF = Math.max(0, m * CONST.g * wf - dFzLong);
+        const fzR = Math.max(0, m * CONST.g * wr + dFzLong);
+
+        // Lateral load transfer (geometric jacking + elastic roll moment)
+        const dFzGeoF = (m * ay * wf * zRCF) / CONST.T;
+        const dFzGeoR = (m * ay * wr * zRCR) / CONST.T;
+        const dFzElasF = (m * ay * Math.max(0, hCG - zRCF) * arbF) / CONST.T;
+        const dFzElasR = (m * ay * Math.max(0, hCG - zRCR) * (1 - arbF)) / CONST.T;
+
+        const fz = {
+          FL: Math.max(0, fzF * latFracL + dFzGeoF + dFzElasF),
+          FR: Math.max(0, fzF * latFracR - dFzGeoF - dFzElasF),
+          RL: Math.max(0, fzR * latFracL + dFzGeoR + dFzElasR),
+          RR: Math.max(0, fzR * latFracR - dFzGeoR - dFzElasR)
+        };
+
+        const muMax = {};
+        for (const k of ["FL", "FR", "RL", "RR"]) {
+          const muEff = Math.max(0.42, tire.mu * (1 - tire.loadSens * (fz[k] - 3500)));
+          muMax[k] = fz[k] * muEff;
+        }
+
+        // Fx demand via drivetrain / differential / brake bias
+        const fxTot = m * ax;
+        const fx = { FL: 0, FR: 0, RL: 0, RR: 0 };
+        const tq = { FL: 0, FR: 0, RL: 0, RR: 0 };
+        const steerSign = Math.sign(state.steer || 1);
+        if (fxTot >= 0) {
+          const rShare = state.awdSplit / 100;
+          const fShare = 1 - rShare;
+          applyDiff(fxTot * fShare, "FL", "FR", fx, tq, Math.abs(fxTot), muMax, true, steerSign);
+          applyDiff(fxTot * rShare, "RL", "RR", fx, tq, Math.abs(fxTot), muMax, true, steerSign);
+        } else {
+          const fBrake = 0.64;
+          applyDiff(fxTot * fBrake, "FL", "FR", fx, tq, Math.abs(fxTot), muMax, false, steerSign);
+          applyDiff(fxTot * (1 - fBrake), "RL", "RR", fx, tq, Math.abs(fxTot), muMax, false, steerSign);
+        }
+
+        // Camber gain from swing arm IC length
+        const gain = (CONST.T * 0.5) / Math.max(0.8, state.icArm);
+        const cam = {
+          FL: state.frontCamber + rollDeg * (1 - 0.58 * gain),
+          FR: state.frontCamber - rollDeg * (1 - 0.58 * gain),
+          RL: state.rearCamber  + rollDeg * (1 - 0.52 * gain),
+          RR: state.rearCamber  - rollDeg * (1 - 0.52 * gain)
+        };
+
+        // Slip angles with toe contribution
+        const baseSlip = (ay / CONST.g) * (tire.peakDeg * 0.68);
+        const slip = {
+          FL: baseSlip + state.frontToe * 0.95,
+          FR: baseSlip - state.frontToe * 0.95,
+          RL: baseSlip * 0.90 - state.rearToe * 1.10,
+          RR: baseSlip * 0.90 + state.rearToe * 1.10
+        };
+
+        const fy = {}, util = {};
+        for (const k of ["FL", "FR", "RL", "RR"]) {
+          if (muMax[k] < 1) { fy[k] = 0; fx[k] = 0; util[k] = 0; continue; }
+          const sRad = slip[k] * Math.PI / 180;
+          const cRad = cam[k] * Math.PI / 180;
+          const isLeft = (k === "FL" || k === "RL");
+          const fyRaw = muMax[k] * pacejkaFy(sRad, tire, cRad) + (isLeft ? -1 : 1) * fz[k] * Math.sin(cRad) * 0.11;
+          const fxRatio = Math.min(0.96, Math.abs(fx[k]) / muMax[k]);
+          const fyAvail = muMax[k] * Math.sqrt(Math.max(0.04, 1 - fxRatio * fxRatio));
+          fy[k] = clamp(fyRaw, -fyAvail, fyAvail);
+          util[k] = Math.min(1.0, Math.hypot(fx[k], fy[k]) / muMax[k]);
+        }
+
+        // Balance: >0 = UNDERSTEER, <0 = OVERSTEER
+        const uF = Math.max(util.FL, util.FR);
+        const uR = Math.max(util.RL, util.RR);
+        const sDir = Math.abs(ay) > 0.2 ? Math.sign(ay) : 1;
+        const aF = (slip.FL + slip.FR) * 0.5 + Math.pow(uF, 2.1) * 3.6 * sDir;
+        const aR = (slip.RL + slip.RR) * 0.5 + Math.pow(uR, 2.1) * 4.0 * sDir;
+        const slipDelta = (aF - aR) * sDir;
+        let diffBias = 0;
+        if (state.diff === "locked") diffBias = (fxTot > 0 && state.awdSplit > 45) ? -0.18 : 0.22;
+        else if (state.diff === "lsd") diffBias = (fxTot > 0 && state.awdSplit > 45) ? -0.07 : 0.04;
+        else if (state.diff === "torquevec") diffBias = -0.14;
+
+        const toeBias = (state.frontToe * 0.08) - (state.rearToe * 0.16);
+        const balance = clamp((slipDelta / 4.2) + (uF - uR) * 0.45 + diffBias * (Math.abs(ay) > 0.4 ? 1 : 0) + toeBias * (Math.abs(ay) > 0.4 ? 1 : 0), -1, 1);
+
+        const dfzPct = clamp(((dFzGeoF + dFzElasF) / Math.max(1, fzF * 0.5)) * 100, -100, 100);
+        return {
+          ay, ax, yawRateDeg, rollDeg, pitchDeg, fz, fx, fy, muMax, util, slip, cam, tq,
+          balance, slipDelta, steerRad: delta, frontPct: (fzF / Math.max(1, fzF + fzR)) * 100, dfzPct
+        };
+      }
+
+      // ================= CANVAS HELPERS =================
+      function prepCanvas(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(40, Math.floor(rect.width));
+        const h = Math.max(40, Math.floor(rect.height));
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function arrow(ctx, x1, y1, x2, y2, color, lw = 2.2, head = 7) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 3) return;
+        const ang = Math.atan2(dy, dx);
+        ctx.save();
+        ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(ang) * head * 0.45, y2 - Math.sin(ang) * head * 0.45); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(ang - 0.52), y2 - head * Math.sin(ang - 0.52));
+        ctx.lineTo(x2 - head * Math.cos(ang + 0.52), y2 - head * Math.sin(ang + 0.52));
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+
+      // ================= VIEWPORT 1: TOP VIEW (VERTICAL CAR POINTING UP) =================
+      function renderTop() {
+        const { ctx, w, h } = prepCanvas(document.getElementById("canvasTop"));
+        ctx.clearRect(0, 0, w, h);
+
+        const cx = w * 0.5;
+        const cy = h * 0.56;
+        const scale = Math.min(w / 3.4, h / 5.9);
+        const halfL = (CONST.L * 0.5) * scale;
+        const halfT = (CONST.T * 0.5) * scale;
+        const bw = CONST.T * 1.15 * scale;
+        const bl = CONST.L * 1.52 * scale;
+
+        // Trajectory Arc
+        if (state.ov.traj && Math.abs(state.steer) > 0.3) {
+          const intended = (state.steer / 35) * 1.05;
+          const actual = intended * (1 - smooth.balance * 0.55);
+          const col = smooth.balance < -0.15 ? "#fb7185" : (smooth.balance > 0.15 ? "#f59e0b" : "#10b981");
+          ctx.save();
+          ctx.translate(cx, cy - halfL * 0.2);
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = "rgba(148,163,184,0.45)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(0, -h * 0.26, Math.sin(intended * 0.6) * w * 0.44, -h * 0.46);
+          ctx.stroke();
+
+          ctx.setLineDash([]);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(0, -h * 0.24, Math.sin(actual * 0.6) * w * 0.44, -h * 0.45);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        const yawAtt = -smooth.balance * 6.0 * Math.sign(smooth.ay || 1) * Math.min(1, Math.abs(smooth.ay) / 4);
+        ctx.rotate(yawAtt * Math.PI / 180);
+
+        // Chassis body
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        ctx.beginPath(); ctx.roundRect(-bw / 2 + 5, -bl / 2 + 7, bw, bl, bw * 0.3); ctx.fill();
+        const g = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
+        g.addColorStop(0, "#1c2638"); g.addColorStop(0.5, "#0f1624"); g.addColorStop(1, "#1c2638");
+        ctx.fillStyle = g; ctx.strokeStyle = "#4b5e7a"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.roundRect(-bw / 2, -bl / 2, bw, bl, bw * 0.3); ctx.fill(); ctx.stroke();
+
+        // Cabin glass
+        ctx.fillStyle = "rgba(34,211,238,0.12)";
+        ctx.strokeStyle = "rgba(148,163,184,0.35)";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(-bw * 0.37, -bl * 0.16, bw * 0.74, bl * 0.40, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#0a0f18";
+        ctx.beginPath(); ctx.roundRect(-bw * 0.28, -bl * 0.02, bw * 0.56, bl * 0.20, 8); ctx.fill();
+
+        // Centerline
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "rgba(148,163,184,0.2)";
+        ctx.beginPath(); ctx.moveTo(0, -bl * 0.52); ctx.lineTo(0, bl * 0.52); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // CG crosshair
+        const cgY = -halfL + (1 - state.frontWeight / 100) * CONST.L * scale;
+        const cgX = (state.cgLat / CONST.T) * (halfT * 2);
+        ctx.fillStyle = "#10b981";
+        ctx.beginPath(); ctx.arc(cgX, cgY, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke();
+
+        // Wheels
+        const fScale = 0.0115 * (scale / 72);
+        const wheels = [
+          { k: "FL", x: -halfT, y: -halfL, s: -1 },
+          { k: "FR", x:  halfT, y: -halfL, s:  1 },
+          { k: "RL", x: -halfT, y:  halfL, s: -1 },
+          { k: "RR", x:  halfT, y:  halfL, s:  1 }
+        ];
+        for (const wh of wheels) {
+          const isF = wh.k === "FL" || wh.k === "FR";
+          const isL = wh.k === "FL" || wh.k === "RL";
+          const toeDeg = (isF ? state.frontToe : state.rearToe) * 3;
+          const ang = (isF ? smooth.steerRad : 0) + ((isL ? toeDeg : -toeDeg) * Math.PI / 180);
+
+          if (state.ov.circles) {
+            const r = Math.max(8, smooth.muMax[wh.k] * fScale);
+            const u = smooth.util[wh.k];
+            ctx.beginPath(); ctx.arc(wh.x, wh.y, r, 0, Math.PI * 2);
+            ctx.fillStyle = u > 0.9 ? "rgba(244,63,94,0.16)" : (u > 0.7 ? "rgba(245,158,11,0.12)" : "rgba(34,211,238,0.06)");
+            ctx.fill();
+            ctx.strokeStyle = u > 0.9 ? "#f43f5e" : (u > 0.7 ? "#f59e0b" : "rgba(34,211,238,0.45)");
+            ctx.lineWidth = u > 0.9 ? 1.8 : 1.1;
+            ctx.stroke();
+          }
+
+          ctx.save();
+          ctx.translate(wh.x, wh.y); ctx.rotate(ang);
+          const tw = 0.25 * scale, th = 0.60 * scale;
+          ctx.fillStyle = "#070a0f"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.roundRect(-tw / 2, -th / 2, tw, th, 4); ctx.fill(); ctx.stroke();
+          ctx.restore();
+
+          if (state.ov.fx) {
+            const l = smooth.fx[wh.k] * fScale;
+            if (Math.abs(l) > 2) arrow(ctx, wh.x, wh.y, wh.x, wh.y - l, l >= 0 ? "#10b981" : "#f43f5e", 2.3, 7);
+          }
+          if (state.ov.fy) {
+            const l = smooth.fy[wh.k] * fScale;
+            if (Math.abs(l) > 2) arrow(ctx, wh.x, wh.y, wh.x + l, wh.y, "#22d3ee", 2.3, 7);
+          }
+          if (state.ov.slip) {
+            ctx.font = '700 8.5px monospace';
+            ctx.textAlign = wh.s < 0 ? "right" : "left";
+            ctx.fillStyle = "#e2e8f0";
+            ctx.fillText(`${wh.k} ${smooth.slip[wh.k].toFixed(1)}°`, wh.x + wh.s * 18, wh.y + (isF ? -26 : 30));
+          }
+        }
+        ctx.restore();
+      }
+
+      // ================= VIEWPORT 2: FRONT VIEW (ROLL PLANE) =================
+      function renderFront() {
+        const { ctx, w, h } = prepCanvas(document.getElementById("canvasFront"));
+        ctx.clearRect(0, 0, w, h);
+
+        const cx = w * 0.5;
+        const groundY = h * 0.72;
+        const scale = Math.min(w / 2.6, h / 1.9);
+        const halfT = (CONST.T * 0.5) * scale;
+        const isF = state.axleView === "front";
+        const rch = isF ? state.frontRCH : state.rearRCH;
+        const rchOther = isF ? state.rearRCH : state.frontRCH;
+        const rcY = groundY - rch * scale;
+        const cgY = groundY - state.cgHeight * scale;
+        const kL = isF ? "FL" : "RL", kR = isF ? "FR" : "RR";
+
+        // Road datum
+        ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(10, groundY); ctx.lineTo(w - 10, groundY); ctx.stroke();
+
+        // Ghost opposite RC line
+        if (state.ov.geom) {
+          const gy = groundY - rchOther * scale;
+          ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(cx - halfT * 0.8, gy); ctx.lineTo(cx + halfT * 0.8, gy); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Body box tilted by roll
+        ctx.save();
+        ctx.translate(cx, rcY);
+        ctx.rotate((smooth.rollDeg * Math.PI / 180) * 1.8);
+        const bw = halfT * 1.48, bh = 0.54 * scale;
+        ctx.fillStyle = "rgba(13,18,27,0.92)";
+        ctx.strokeStyle = isF ? "#22d3ee" : "#a78bfa";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(-bw / 2, -bh, bw, bh, 8); ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        // IC & RC construction
+        if (state.ov.geom) {
+          const icY = groundY - state.icHeight * scale;
+          const armL = Math.min(halfT * 1.3, state.icArm * scale * 0.4);
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = "rgba(167,139,250,0.5)";
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(cx - halfT, groundY); ctx.lineTo(cx, rcY); ctx.lineTo(cx + halfT, groundY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Control arms
+          ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(cx - halfT * 0.52, groundY - 0.14 * scale); ctx.lineTo(cx - halfT, groundY - 0.11 * scale);
+          ctx.moveTo(cx - halfT * 0.52, groundY - 0.30 * scale); ctx.lineTo(cx - halfT, groundY - 0.32 * scale);
+          ctx.moveTo(cx + halfT * 0.52, groundY - 0.14 * scale); ctx.lineTo(cx + halfT, groundY - 0.11 * scale);
+          ctx.moveTo(cx + halfT * 0.52, groundY - 0.30 * scale); ctx.lineTo(cx + halfT, groundY - 0.32 * scale);
+          ctx.stroke();
+
+          // IC label dots
+          ctx.fillStyle = "rgba(167,139,250,0.85)";
+          ctx.beginPath(); ctx.arc(cx - halfT + armL, icY, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + halfT - armL, icY, 3, 0, Math.PI * 2); ctx.fill();
+
+          // RC pin + roll arm to CG
+          ctx.fillStyle = "#a78bfa";
+          ctx.beginPath(); ctx.arc(cx, rcY, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#10b981"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(cx, cgY); ctx.lineTo(cx, rcY); ctx.stroke();
+        }
+
+        // CG marker
+        ctx.fillStyle = "#10b981";
+        ctx.beginPath(); ctx.arc(cx, cgY, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke();
+
+        // Tires + Fz/Fy arrows
+        for (const t of [{ k: kL, x: cx - halfT, s: -1 }, { k: kR, x: cx + halfT, s: 1 }]) {
+          const camRad = smooth.cam[t.k] * Math.PI / 180;
+          const tw = 0.24 * scale, th = 0.62 * scale;
+          ctx.save();
+          ctx.translate(t.x, groundY - th / 2);
+          ctx.rotate(t.s * camRad * 1.6);
+          ctx.fillStyle = "#070a0f"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(-tw / 2, -th / 2, tw, th, 5); ctx.fill(); ctx.stroke();
+          ctx.restore();
+
+          if (state.ov.fz) {
+            const fzLen = Math.min(h * 0.22, (smooth.fz[t.k] / 5200) * 58);
+            if (smooth.fz[t.k] < 10) {
+              ctx.fillStyle = "#f43f5e"; ctx.font = "700 9px monospace"; ctx.textAlign = "center";
+              ctx.fillText("LIFT", t.x, groundY + 14);
+            } else {
+              arrow(ctx, t.x, groundY + fzLen, t.x, groundY + 2, "#a78bfa", 2.8, 7);
+            }
+          }
+          if (state.ov.fy) {
+            const fyLen = (smooth.fy[t.k] / 4600) * 44;
+            if (Math.abs(fyLen) > 2) arrow(ctx, t.x, groundY - 6, t.x + fyLen, groundY - 6, "#22d3ee", 2.3, 6);
+          }
+        }
+      }
+
+      // ================= VIEWPORT 3: SIDE VIEW (PITCH PLANE) =================
+      function renderSide() {
+        const { ctx, w, h } = prepCanvas(document.getElementById("canvasSide"));
+        ctx.clearRect(0, 0, w, h);
+
+        const groundY = h * 0.68;
+        const scale = Math.min(w / 3.9, h / 1.9);
+        const halfL = (CONST.L * 0.5) * scale;
+        const cx = w * 0.5;
+        const frontX = cx - halfL; // nose LEFT
+        const rearX = cx + halfL;
+        const wheelR = 0.31 * scale;
+
+        ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(10, groundY); ctx.lineTo(w - 10, groundY); ctx.stroke();
+
+        // Body silhouette pitching
+        ctx.save();
+        ctx.translate(cx, groundY - wheelR * 1.15);
+        ctx.rotate((-smooth.pitchDeg * Math.PI / 180) * 2.4);
+        const bw = CONST.L * 1.46 * scale, bh = 0.54 * scale;
+        ctx.fillStyle = "#121a28"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-bw * 0.48, 8); ctx.lineTo(-bw * 0.44, -bh * 0.44); ctx.lineTo(-bw * 0.16, -bh * 0.56);
+        ctx.lineTo(bw * 0.05, -bh); ctx.lineTo(bw * 0.33, -bh * 0.90); ctx.lineTo(bw * 0.48, -bh * 0.38); ctx.lineTo(bw * 0.48, 8);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        // Axles & arrows
+        const axles = [
+          { x: frontX, fz: smooth.fz.FL + smooth.fz.FR, fx: smooth.fx.FL + smooth.fx.FR },
+          { x: rearX,  fz: smooth.fz.RL + smooth.fz.RR, fx: smooth.fx.RL + smooth.fx.RR }
+        ];
+        for (const a of axles) {
+          ctx.fillStyle = "#070a0f"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(a.x, groundY - wheelR, wheelR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#1b2433";
+          ctx.beginPath(); ctx.arc(a.x, groundY - wheelR, wheelR * 0.5, 0, Math.PI * 2); ctx.fill();
+
+          if (state.ov.fz) {
+            const l = Math.min(h * 0.22, (a.fz / 9500) * 52);
+            arrow(ctx, a.x, groundY + l, a.x, groundY + 2, "#a78bfa", 2.8, 7);
+          }
+          if (state.ov.fx) {
+            const l = (a.fx / 7500) * 50;
+            if (Math.abs(l) > 2) arrow(ctx, a.x, groundY - 4, a.x - l, groundY - 4, l >= 0 ? "#10b981" : "#f43f5e", 2.6, 7);
+          }
+        }
+
+        // CG + wheelbase split
+        const cgX = frontX + (1 - state.frontWeight / 100) * CONST.L * scale;
+        const cgY = groundY - state.cgHeight * scale;
+        ctx.fillStyle = "#10b981";
+        ctx.beginPath(); ctx.arc(cgX, cgY, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke();
+
+        ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(frontX, h - 14); ctx.lineTo(rearX, h - 14); ctx.stroke();
+        ctx.font = "600 8.5px monospace"; ctx.fillStyle = "#94a3b8"; ctx.textAlign = "center";
+        ctx.fillText(`a=${(CONST.L * (1 - state.frontWeight / 100)).toFixed(2)}m | b=${(CONST.L * (state.frontWeight / 100)).toFixed(2)}m`, cx, h - 5);
+      }
+
+      // ================= SECTION B: ALIGNMENT MINI-SCHEMATIC =================
+      function renderAlignSchematic() {
+        const { ctx, w, h } = prepCanvas(document.getElementById("canvasAlign"));
+        ctx.clearRect(0, 0, w, h);
+        const cx = w * 0.5;
+        ctx.font = "700 8px monospace"; ctx.fillStyle = "#64748b"; ctx.textAlign = "center";
+        ctx.fillText("TOE (TOP)", cx, 11);
+        ctx.fillText("CAMBER (FRONT)", cx, h * 0.58);
+
+        // Top-down Toe exaggeration
+        const toeY1 = 28, toeY2 = h * 0.44;
+        for (const row of [{ y: toeY1, t: state.frontToe, lbl: "F" }, { y: toeY2, t: state.rearToe, lbl: "R" }]) {
+          ctx.strokeStyle = "rgba(148,163,184,0.25)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(cx - 28, row.y); ctx.lineTo(cx + 28, row.y); ctx.stroke();
+          for (const s of [-1, 1]) {
+            ctx.save();
+            ctx.translate(cx + s * 28, row.y);
+            ctx.rotate((-s * row.t * 4.2) * Math.PI / 180);
+            ctx.fillStyle = "#f59e0b";
+            ctx.fillRect(-3, -10, 6, 20);
+            ctx.restore();
+          }
+          ctx.fillStyle = "#94a3b8"; ctx.fillText(row.lbl, cx, row.y + 3);
+        }
+
+        // Front-on Camber exaggeration
+        const camY = h * 0.80;
+        ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(14, camY + 11); ctx.lineTo(w - 14, camY + 11); ctx.stroke();
+        for (const s of [-1, 1]) {
+          ctx.save();
+          ctx.translate(cx + s * 28, camY);
+          ctx.rotate((s * state.frontCamber * 2.5) * Math.PI / 180);
+          ctx.fillStyle = "#22d3ee";
+          ctx.fillRect(-3, -10, 6, 20);
+          ctx.restore();
+        }
+      }
+
+      // ================= SECTION D: PACEJKA SPARKLINE =================
+      function renderPacejka() {
+        const { ctx, w, h } = prepCanvas(document.getElementById("canvasPacejka"));
+        ctx.clearRect(0, 0, w, h);
+        const tire = TIRES[state.tire] || TIRES.sport;
+        ctx.strokeStyle = "rgba(71,85,105,0.4)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(14, h - 12); ctx.lineTo(w - 8, h - 12); ctx.moveTo(14, 8); ctx.lineTo(14, h - 12); ctx.stroke();
+
+        ctx.strokeStyle = tire.color; ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i <= 48; i++) {
+          const deg = (i / 48) * 16;
+          const val = Math.max(0, pacejkaFy(deg * Math.PI / 180, tire, -0.03));
+          const x = 14 + (deg / 16) * (w - 22);
+          const y = (h - 12) - val * (h - 22) * 0.9;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Live 4-wheel operating dots
+        const cols = { FL: "#22d3ee", FR: "#38bdf8", RL: "#a78bfa", RR: "#fb7185" };
+        for (const k of ["FL", "FR", "RL", "RR"]) {
+          const deg = clamp(Math.abs(smooth.slip[k]), 0, 16);
+          const val = Math.max(0, pacejkaFy(deg * Math.PI / 180, tire, smooth.cam[k] * Math.PI / 180));
+          const x = 14 + (deg / 16) * (w - 22);
+          const y = (h - 12) - val * (h - 22) * 0.9;
+          ctx.fillStyle = cols[k];
+          ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // ================= UI UPDATES & SYNC =================
+      function updateHUD() {
+        const b = smooth.balance;
+        const badge = document.getElementById("balanceBadge");
+        if (b > 0.14) {
+          badge.textContent = "UNDERSTEER";
+          badge.style.color = "#f59e0b";
+          badge.style.borderColor = "rgba(245,158,11,0.55)";
+          badge.style.background = "rgba(245,158,11,0.16)";
+        } else if (b < -0.14) {
+          badge.textContent = "OVERSTEER";
+          badge.style.color = "#fb7185";
+          badge.style.borderColor = "rgba(251,113,133,0.55)";
+          badge.style.background = "rgba(251,113,133,0.16)";
+        } else {
+          badge.textContent = "NEUTRAL";
+          badge.style.color = "#34d399";
+          badge.style.borderColor = "rgba(16,185,129,0.5)";
+          badge.style.background = "rgba(16,185,129,0.15)";
+        }
+        document.getElementById("balanceMarker").style.left = `${clamp(50 - b * 46, 2, 98)}%`;
+        document.getElementById("balanceNum").textContent = `Δα: ${smooth.slipDelta >= 0 ? "+" : ""}${smooth.slipDelta.toFixed(1)}°`;
+
+        // Viewport footer telemetry
+        document.getElementById("tv_latG").textContent = `${(smooth.ay / CONST.g).toFixed(2)}g`;
+        document.getElementById("tv_longG").textContent = `${(smooth.ax / CONST.g).toFixed(2)}g`;
+        document.getElementById("tv_yaw").textContent = `${smooth.yawRate.toFixed(1)}°/s`;
+        const maxS = Math.max(Math.abs(smooth.slip.FL), Math.abs(smooth.slip.FR), Math.abs(smooth.slip.RL), Math.abs(smooth.slip.RR));
+        document.getElementById("tv_maxSlip").textContent = `${maxS.toFixed(1)}°`;
+
+        document.getElementById("fv_roll").textContent = `${smooth.rollDeg.toFixed(2)}°`;
+        document.getElementById("fv_dfz").textContent = `${Math.round(smooth.dfzPct)}%`;
+        const isF = state.axleView === "front";
+        document.getElementById("fv_cam").textContent = `${smooth.cam[isF ? "FL" : "RL"].toFixed(1)}/${smooth.cam[isF ? "FR" : "RR"].toFixed(1)}`;
+        document.getElementById("fv_rc").textContent = `${Math.round((isF ? state.frontRCH : state.rearRCH) * 1000)}mm`;
+
+        document.getElementById("sv_pitch").textContent = `${smooth.pitchDeg.toFixed(2)}°`;
+        document.getElementById("sv_split").textContent = `${Math.round(smooth.frontPct)}/${Math.round(100 - smooth.frontPct)}`;
+        document.getElementById("sv_fz").textContent = `${((smooth.fz.FL + smooth.fz.FR) / 1000).toFixed(1)}/${((smooth.fz.RL + smooth.fz.RR) / 1000).toFixed(1)}`;
+        document.getElementById("sv_diff").textContent = state.diff.toUpperCase();
+        document.getElementById("sv_driveTag").textContent = state.drive;
+
+        // 4-wheel force matrix & torque bars
+        document.getElementById("tqModeLbl").textContent = state.throttle >= 0 ? "DRIVE" : "BRAKE";
+        for (const k of ["FL", "FR", "RL", "RR"]) {
+          document.getElementById(`mb_${k}_fz`).style.height = `${clamp((smooth.fz[k] / 6000) * 100, 4, 100)}%`;
+          document.getElementById(`mb_${k}_fx`).style.height = `${clamp((Math.abs(smooth.fx[k]) / 4500) * 100, 2, 100)}%`;
+          document.getElementById(`mb_${k}_fx`).style.background = smooth.fx[k] >= 0 ? "#10b981" : "#f43f5e";
+          document.getElementById(`mb_${k}_fy`).style.height = `${clamp((Math.abs(smooth.fy[k]) / 4500) * 100, 2, 100)}%`;
+          const uPct = Math.round(smooth.util[k] * 100);
+          const mp = document.getElementById(`mp_${k}`);
+          mp.textContent = `${uPct}%`;
+          mp.style.color = uPct > 90 ? "#f43f5e" : (uPct > 70 ? "#f59e0b" : "#34d399");
+
+          document.getElementById(`tq_${k}`).style.width = `${clamp(smooth.tq[k], 0, 100)}%`;
+          document.getElementById(`tqv_${k}`).textContent = `${Math.round(smooth.tq[k])}%`;
+        }
+      }
+
+      function syncControls() {
+        const fmt = {
+          throttle: v => `${v > 0 ? "+" : ""}${Math.round(v)}%`,
+          steer: v => `${v > 0 ? "+" : ""}${v.toFixed(1)}°`,
+          speed: v => `${Math.round(v)} km/h`,
+          awdSplit: v => `${Math.round(v)}% R`,
+          frontToe: v => `${v > 0 ? "+" : ""}${v.toFixed(2)}° ${v > 0.01 ? "IN" : v < -0.01 ? "OUT" : ""}`,
+          rearToe: v => `${v > 0 ? "+" : ""}${v.toFixed(2)}° ${v > 0.01 ? "IN" : v < -0.01 ? "OUT" : ""}`,
+          frontCamber: v => `${v > 0 ? "+" : ""}${v.toFixed(1)}°`,
+          rearCamber: v => `${v > 0 ? "+" : ""}${v.toFixed(1)}°`,
+          icHeight: v => `${v.toFixed(2)}m`,
+          icArm: v => `${v.toFixed(2)}m`,
+          frontRCH: v => `${v.toFixed(2)}m`,
+          rearRCH: v => `${v.toFixed(2)}m`,
+          cgHeight: v => `${v.toFixed(2)}m`,
+          frontWeight: v => `${Math.round(v)}% F`,
+          cgLat: v => `${v > 0 ? "+" : ""}${v.toFixed(2)}m`,
+          arbBias: v => `${Math.round(v)}% F`,
+          mass: v => `${Math.round(v)} kg`
+        };
+        for (const [k, fn] of Object.entries(fmt)) {
+          const inp = document.getElementById(`inp_${k}`);
+          const lbl = document.getElementById(`val_${k}`);
+          if (inp) inp.value = state[k];
+          if (lbl) lbl.textContent = fn(state[k]);
+        }
+        const a = CONST.L * (1 - state.frontWeight / 100);
+        const b = CONST.L * (state.frontWeight / 100);
+        document.getElementById("abSplitLbl").textContent = `a: ${a.toFixed(2)}m / b: ${b.toFixed(2)}m`;
+
+        document.querySelectorAll(".drive-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.drive === state.drive));
+        document.querySelectorAll(".diff-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.diff === state.diff));
+        document.querySelectorAll(".tire-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.tire === state.tire));
+
+        const t = TIRES[state.tire] || TIRES.sport;
+        document.getElementById("tireMuLbl").textContent = `μ: ${t.mu.toFixed(2)}`;
+        document.getElementById("tireOptLbl").textContent = `α*: ${t.peakDeg.toFixed(1)}°`;
+        document.getElementById("tireCamLbl").textContent = `Cam: ${t.camTag}`;
+
+        document.getElementById("chipTurnIn").textContent = state.frontToe < -0.1 ? "Turn-in: Sharp" : (state.frontToe > 0.1 ? "Turn-in: Lazy/Stable" : "Turn-in: Balanced");
+        document.getElementById("chipRear").textContent = state.rearToe > 0.1 ? "Rear: Stable" : (state.rearToe < -0.1 ? "Rear: Loose / OS" : "Rear: Neutral");
+        document.getElementById("chipCamber").textContent = state.frontCamber < -2.6 ? "Camber: Aggressive" : (state.frontCamber > -0.5 ? "Camber: Low Grip" : "Camber: Optimal");
+
+        renderAlignSchematic();
+      }
+
+      function applyPreset(name) {
+        if (!PRESETS[name]) return;
+        Object.assign(state, PRESETS[name]);
+        document.getElementById("presetSelect").value = name;
+        syncControls();
+      }
+
+      // Bindings
+      document.querySelectorAll("input.sl").forEach(inp => {
+        inp.addEventListener("input", () => {
+          const p = inp.dataset.param;
+          state[p] = parseFloat(inp.value);
+          if (p === "awdSplit") state.drive = state.awdSplit <= 4 ? "FWD" : (state.awdSplit >= 96 ? "RWD" : "AWD");
+          syncControls();
+        });
+        inp.addEventListener("dblclick", () => {
+          state[inp.dataset.param] = parseFloat(inp.dataset.default);
+          syncControls();
+        });
+      });
+
+      document.querySelectorAll(".zero-btn").forEach(b => b.addEventListener("click", () => {
+        state[b.dataset.zero] = 0; syncControls();
+      }));
+
+      document.querySelectorAll(".drive-btn").forEach(b => b.addEventListener("click", () => {
+        state.drive = b.dataset.drive;
+        state.awdSplit = state.drive === "FWD" ? 0 : (state.drive === "RWD" ? 100 : 50);
+        syncControls();
+      }));
+
+      document.querySelectorAll(".diff-btn").forEach(b => b.addEventListener("click", () => {
+        state.diff = b.dataset.diff; syncControls();
+      }));
+
+      document.querySelectorAll(".tire-btn").forEach(b => b.addEventListener("click", () => {
+        state.tire = b.dataset.tire; syncControls();
+      }));
+
+      document.querySelectorAll(".axle-btn").forEach(b => b.addEventListener("click", () => {
+        state.axleView = b.dataset.axle;
+        document.querySelectorAll(".axle-btn").forEach(x => x.classList.toggle("active", x.dataset.axle === state.axleView));
+      }));
+
+      document.querySelectorAll(".ov-btn").forEach(b => b.addEventListener("click", () => {
+        const k = b.dataset.ov;
+        state.ov[k] = !state.ov[k];
+        b.classList.toggle("on", state.ov[k]);
+      }));
+
+      const togglePause = () => {
+        state.paused = !state.paused;
+        document.getElementById("pauseBtn").textContent = state.paused ? "Resume" : "Pause";
+        document.getElementById("liveText").textContent = state.paused ? "PAUSED" : "60FPS REAL-TIME";
+        document.getElementById("liveDot").style.background = state.paused ? "#f59e0b" : "#34d399";
+      };
+
+      document.getElementById("presetSelect").addEventListener("change", e => applyPreset(e.target.value));
+      document.getElementById("pauseBtn").addEventListener("click", togglePause);
+      document.getElementById("resetBtn").addEventListener("click", () => applyPreset("neutral"));
+
+      window.addEventListener("keydown", e => {
+        if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+        if (e.code === "Space") { e.preventDefault(); togglePause(); }
+        if (e.key === "r" || e.key === "R") applyPreset("neutral");
+      });
+
+      // ResizeObserver to keep high-DPI crisp
+      const ro = new ResizeObserver(() => {
+        renderAlignSchematic();
+        renderPacejka();
+        renderTop();
+        renderFront();
+        renderSide();
+      });
+      ro.observe(document.body);
+
+      // Main 60fps loop
+      let lastT = performance.now(), fpsAcc = 0, fpsFrames = 0;
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastT) / 1000);
+        lastT = now;
+        fpsAcc += dt; fpsFrames++;
+        if (fpsAcc >= 0.4) {
+          document.getElementById("fpsCounter").textContent = `${Math.round(fpsFrames / fpsAcc)} fps`;
+          fpsAcc = 0; fpsFrames = 0;
+        }
+
+        const p = computePhysics();
+        const k = state.paused ? 0 : Math.min(1, dt * 11);
+
+        smooth.ay = lerp(smooth.ay, p.ay, k);
+        smooth.ax = lerp(smooth.ax, p.ax, k);
+        smooth.yawRate = lerp(smooth.yawRate, p.yawRateDeg, k);
+        smooth.rollDeg = lerp(smooth.rollDeg, p.rollDeg, k);
+        smooth.pitchDeg = lerp(smooth.pitchDeg, p.pitchDeg, k);
+        smooth.balance = lerp(smooth.balance, p.balance, k);
+        smooth.slipDelta = lerp(smooth.slipDelta, p.slipDelta, k);
+        smooth.steerRad = lerp(smooth.steerRad, p.steerRad, k);
+        smooth.frontPct = lerp(smooth.frontPct, p.frontPct, k);
+        smooth.dfzPct = lerp(smooth.dfzPct, p.dfzPct, k);
+
+        for (const wKey of ["FL", "FR", "RL", "RR"]) {
+          smooth.fz[wKey] = lerp(smooth.fz[wKey], p.fz[wKey], k);
+          smooth.fx[wKey] = lerp(smooth.fx[wKey], p.fx[wKey], k);
+          smooth.fy[wKey] = lerp(smooth.fy[wKey], p.fy[wKey], k);
+          smooth.muMax[wKey] = lerp(smooth.muMax[wKey], p.muMax[wKey], k);
+          smooth.util[wKey] = lerp(smooth.util[wKey], p.util[wKey], k);
+          smooth.slip[wKey] = lerp(smooth.slip[wKey], p.slip[wKey], k);
+          smooth.cam[wKey] = lerp(smooth.cam[wKey], p.cam[wKey], k);
+          smooth.tq[wKey] = lerp(smooth.tq[wKey], p.tq[wKey], k);
+        }
+
+        renderTop();
+        renderFront();
+        renderSide();
+        renderPacejka();
+        updateHUD();
+
+        requestAnimationFrame(loop);
+      }
+
+      syncControls();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
